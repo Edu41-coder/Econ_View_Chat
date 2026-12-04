@@ -1,4 +1,4 @@
-http://localhost/Econ_View/public
+http://localhost/Econ_View_Chat/public
 
 admin.test@econview.local
 user.test@econview.local

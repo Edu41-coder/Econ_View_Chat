@@ -12,7 +12,7 @@ use ZipArchive;
 /** Comprueba el contenido real de un archivo y crea su perfil técnico. No ejecuta fórmulas ni macros. */
 final class FileInspector
 {
-    public const FORMATS = ['csv', 'xls', 'xlsx'];
+    public const FORMATS = ['csv', 'xls', 'xlsx', 'json', 'xml', 'sql'];
     public const MAX_COLUMNS = 1000;
     private const MAX_ENTRIES = 2000;
     private const MAX_UNZIPPED = 300 * 1024 * 1024;
@@ -27,8 +27,45 @@ final class FileInspector
             'csv' => self::csv($path, $mime, $delimiter),
             'xls' => self::xls($path, $mime),
             'xlsx' => self::xlsx($path, $mime),
+            'json', 'xml', 'sql' => self::structured($path, $format, $mime),
             default => throw self::error('type'),
         };
+    }
+
+    /** JSON, XML y SQL los lee Python, que nunca ejecuta su contenido. */
+    private static function structured(string $path, string $format, string $mime): array
+    {
+        $accepted = str_starts_with($mime, 'text/') || in_array($mime, [
+            'application/json', 'application/x-ndjson', 'application/xml', 'application/sql', 'application/x-sql',
+        ], true);
+        if (!$accepted || in_array($mime, ['text/html', 'text/x-php', 'text/rtf'], true)) {
+            throw self::error('content');
+        }
+        try {
+            return PythonRunner::run(0, ['operation' => 'inspect', 'input' => $path, 'format' => $format], static function (array $manifest) use ($format): array {
+                $headers = $manifest['headers'] ?? null;
+                if (!is_array($headers) || count($headers) !== $manifest['columns'] || $headers !== array_filter($headers, 'is_string')
+                    || !is_string($manifest['table'] ?? null) || !is_int($manifest['tables'] ?? null)) {
+                    throw PythonRunner::error('internal');
+                }
+                self::assertRows($manifest['rows']);
+                self::assertColumns($manifest['columns']);
+
+                return [
+                    'mime' => ['json' => 'application/json', 'xml' => 'application/xml', 'sql' => 'application/sql'][$format],
+                    'rows' => $manifest['rows'],
+                    'columns' => $manifest['columns'],
+                    'headers' => array_map(static fn (string $value): string => self::text($value, true), $headers),
+                    'profile' => ['table' => self::text($manifest['table'], true), 'tables' => $manifest['tables']],
+                ];
+            });
+        } catch (ImportException $exception) {
+            $code = $exception->errorCode();
+            throw in_array($code, ['content', 'no_table', 'empty', 'too_large', 'python', 'timeout', 'rows', 'columns'], true)
+                ? self::error($code, [
+                    'max' => $code === 'columns' ? self::MAX_COLUMNS : number_format((int) Config::get('app.max_import_rows'), 0, ',', '.'),
+                ]) : self::error('internal');
+        }
     }
 
     private static function csv(string $path, string $mime, ?string $delimiter): array

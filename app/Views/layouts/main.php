@@ -30,6 +30,7 @@ use App\Core\Security;
     <script src="<?= Security::escape($appUrl) ?>/assets/js/datatable-pagination.js?v=<?= (int) @filemtime(dirname(__DIR__, 3) . '/public/assets/js/datatable-pagination.js') ?>" defer></script>
     <script src="<?= Security::escape($appUrl) ?>/assets/js/datatable.js?v=<?= (int) @filemtime(dirname(__DIR__, 3) . '/public/assets/js/datatable.js') ?>" defer></script>
     <script src="<?= Security::escape($appUrl) ?>/assets/js/chart-counters.js?v=<?= (int) @filemtime(dirname(__DIR__, 3) . '/public/assets/js/chart-counters.js') ?>" defer></script>
+    <script src="<?= Security::escape($appUrl) ?>/assets/js/chat.js?v=<?= (int) @filemtime(dirname(__DIR__, 3) . '/public/assets/js/chat.js') ?>" defer></script>
 </body>
 </html>
 

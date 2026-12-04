@@ -62,14 +62,14 @@ Reglas comunes:
   Para crear un conjunto, el usuario descarga el archivo original de la fuente y
   lo importa manualmente, indicando su URL de origen.
 
-#### Versión 1: enlace a Claude.ai (actual)
+#### Versión 1: enlace a Claude.ai (proyecto Econ_View, sin chat)
 
 - Un botón del panel abre Claude.ai en otra pestaña, sin API ni clave.
 - El panel muestra una pregunta de ejemplo que el usuario puede copiar.
 - Cada usuario utiliza su propia cuenta de Claude y los límites de su plan.
 - Econ View no envía datos a Claude ni recibe sus respuestas.
 
-#### Versión 2: chat integrado con la API (posterior)
+#### Versión 2: chat integrado con la API (esta copia, Econ_View_Chat)
 
 - El chat usará la herramienta de búsqueda web de la API de Claude.
 - Cada respuesta basada en la web mostrará enlaces a sus fuentes.
@@ -79,7 +79,47 @@ Reglas comunes:
   coste.
 - El contenido web se tratará como no confiable: se escapará al mostrarlo y no
   podrá ejecutar acciones en la aplicación.
-- El chat no enviará a Claude conjuntos de datos privados.
+- El chat general no enviará a Claude conjuntos de datos privados. Solo lo hace
+  el chat de un conjunto, con las reglas de abajo.
+- Implementado: página `/chat` con permiso `chat.use` (investigador y
+  administrador), migración `008_chat.sql` y SDK oficial de Anthropic instalado
+  con Composer (`vendor/`, fuera de git).
+- En el chat general solo se envía lo que el usuario escribe y los últimos 20
+  mensajes de esa conversación; nunca correos, nombres ni archivos.
+- Cada conversación es privada de su usuario; un administrador no la ve.
+- Variables de `.env`: `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`
+  (`claude-opus-5-5` por defecto), `CHAT_DAILY_LIMIT` (preguntas por usuario y
+  día, compartido con el chat de los conjuntos), `CHAT_MAX_SEARCHES` (búsquedas
+  web por pregunta) y `CHAT_DATA_MAX_MB` (tamaño máximo de la tabla completa).
+- La auditoría registra cada pregunta sin su texto, solo con el número de
+  búsquedas.
+
+#### Chat sobre un conjunto de datos (página `/datasets/{id}`)
+
+- Claude interpreta los datos y los gráficos de un conjunto. Pueden usarlo su
+  propietario y el propietario o los miembros aceptados (lectores o editores) de
+  su proyecto. Una compartición directa no basta: quien la recibe no envía a
+  terceros datos que no son suyos.
+- Cada conversación queda ligada al conjunto y a la versión exacta en uso al
+  crearla (migración `009_chat_datasets.sql`). Para hablar de otra versión se
+  empieza una conversación nueva.
+- Antes de la primera pregunta, el usuario confirma que acepta enviar los datos a
+  Anthropic.
+- Se envían: la descripción del conjunto (título, versión, país, años, fuente y
+  enlace de origen); un resumen por columna calculado con Python (`context.py`);
+  las primeras 200 filas, hasta 50 KB; la tabla completa en CSV, hasta
+  `CHAT_DATA_MAX_MB`, para que Claude calcule con la herramienta de ejecución de
+  código; y el gráfico que el usuario adjunta a cada pregunta (se reenvían como
+  máximo los 5 más recientes). Nunca se envían el nombre ni el correo del
+  propietario.
+- El CSV se sube con la API de archivos, caduca en una hora y se borra al recibir
+  la respuesta.
+- Los cálculos de Claude son orientativos: no crean versiones, limpiezas ni
+  gráficos. Las celdas y los títulos se tratan como datos, no como instrucciones.
+- La auditoría (`chat.dataset_question`) guarda el conjunto, la versión, el
+  gráfico, si se envió la tabla completa y cuántas veces se ejecutó código;
+  nunca el contenido.
+- Al borrar el conjunto para siempre se borran también sus conversaciones.
 
 ### 2.4 Importación y búsqueda
 
@@ -89,7 +129,8 @@ Reglas comunes:
   otro país. Los conjuntos sin país también aparecen al buscar Bolivia.
 - El propietario indica el país, los años y la fuente de cada conjunto. Cada
   usuario solo encuentra los conjuntos a los que tiene acceso.
-- La primera entrega admite CSV, XLS y XLSX; los demás formatos llegarán después.
+- Ya se admiten CSV, XLS, XLSX, JSON, XML y SQL; Parquet llegará después. De un
+  SQL con varias tablas se usa la que tiene más filas.
 - Se validará extensión, MIME real, tamaño máximo y número máximo de filas/hojas.
 - Los archivos SQL se procesarán como datos exportados, no se ejecutarán
   directamente sobre la base de datos principal.

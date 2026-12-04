@@ -7,7 +7,7 @@ namespace App\Services;
 use App\Core\Config;
 use App\Core\Lang;
 
-/** Ejecuta un programa de Python (limpieza o gráficos) en una carpeta privada que se borra al terminar. */
+/** Ejecuta un programa de Python (limpieza, gráficos o contexto del chat) en una carpeta privada que se borra al terminar. */
 final class PythonRunner
 {
     private const MEMORY_MB = 2048;
@@ -18,7 +18,7 @@ final class PythonRunner
      */
     public static function run(int $jobId, array $request, callable $onSuccess, string $program = 'clean'): mixed
     {
-        $output = ['clean' => 'output.csv', 'chart' => 'output.png'][$program];
+        $output = ['clean' => 'output.csv', 'chart' => 'output.png', 'context' => 'output.csv'][$program];
         $directory = dirname(__DIR__, 2) . "/storage/jobs/$jobId-" . bin2hex(random_bytes(6));
         if (!@mkdir($directory, 0700)) {
             throw new \RuntimeException('No se pudo crear la carpeta del trabajo.');
@@ -94,7 +94,7 @@ final class PythonRunner
             throw self::error('internal');
         }
         if (isset($data['error'])) {
-            $known = ['library', 'too_large', 'empty', 'nothing_left', 'not_numeric', 'matplotlib', 'too_many', 'no_data'];
+            $known = ['library', 'too_large', 'empty', 'nothing_left', 'not_numeric', 'matplotlib', 'too_many', 'no_data', 'content', 'no_table'];
             if ($data['error'] === 'internal') {
                 error_log('Python: ' . preg_replace('/\W/', '', (string) ($data['kind'] ?? '')));
             }

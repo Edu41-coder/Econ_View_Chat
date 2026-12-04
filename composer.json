@@ -1,0 +1,20 @@
+{
+    "name": "econview/chat",
+    "description": "Econ View con chat de Claude",
+    "type": "project",
+    "require": {
+        "php": ">=8.2",
+        "anthropic-ai/sdk": "^1.16",
+        "guzzlehttp/guzzle": "^7.9 || ^8.0",
+        "league/commonmark": "^2.7"
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "sort-packages": true,
+        "allow-plugins": {
+            "php-http/discovery": false
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

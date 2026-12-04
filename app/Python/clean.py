@@ -9,6 +9,9 @@ import resource
 import statistics
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import formats  # noqa: E402
+
 MISSING = {"", "na", "n/a", "nan", "null", "none", "#n/a", "n.d.", "s/d", "..", "..."}
 MAX_FINDINGS = 200
 POINT = re.compile(r"[+-]?(\d+|\d{1,3}(,\d{3})+)(\.\d+)?([eE][+-]?\d+)?\Z")
@@ -114,9 +117,16 @@ def read_xls(request):
 
 
 def load(request):
-    reader = {"csv": read_csv, "xlsx": read_xlsx, "xls": read_xls}[request["format"]]
+    reader = {"csv": read_csv, "xlsx": read_xlsx, "xls": read_xls, "json": formats.read_json,
+              "xml": formats.read_xml, "sql": formats.read_sql}[request["format"]]
     rows = []
-    for row in reader(request):
+    try:
+        source = reader(request)
+    except formats.Unreadable as error:
+        raise Problem(str(error))
+    except RecursionError:
+        raise Problem("content")
+    for row in source:
         rows.append(row)
         if len(rows) > request["max_rows"] + 1 or len(row) > request["max_columns"]:
             raise Problem("too_large")
@@ -162,6 +172,11 @@ def column_style(rows, index):
 def number_text(value, style):
     text = f"{value:.10g}"
     return text.replace(".", ",") if style == "comma" else text
+
+
+def inspect(request, header, rows):
+    return {"rows": len(rows), "columns": len(header), "headers": [name[:200] for name in header],
+            "table": request.get("table", "")[:200], "tables": request.get("tables", 1)}
 
 
 # --- Analisis
@@ -301,7 +316,8 @@ def main():
     request["directory"] = directory
     try:
         header, rows = load(request)
-        result = (analyze if request["operation"] == "analyze" else apply)(request, header, rows)
+        operation = {"inspect": inspect, "analyze": analyze, "apply": apply}[request["operation"]]
+        result = operation(request, header, rows)
     except Problem as problem:
         result = {"error": str(problem)}
     except MemoryError:

@@ -26,6 +26,9 @@ $token = '<input type="hidden" name="_token" value="' . $e(Security::csrfToken()
         <p class="text-break"><strong><?= $e(Lang::get('datasets.sheets')) ?>:</strong> <?= $e(implode(', ', array_column($dataset['sheets'], 'name'))) ?></p>
     <?php endif; ?>
     <p class="text-break"><strong><?= $e(Lang::get('datasets.headers')) ?>:</strong> <?= $e(implode(', ', $dataset['headers'])) ?></p>
+    <?php if (($dataset['profile']['tables'] ?? 1) > 1): ?>
+        <p class="text-break"><?= $e(Lang::get('datasets.table', ['name' => $dataset['profile']['table'], 'count' => $dataset['profile']['tables']])) ?></p>
+    <?php endif; ?>
     <p><strong><?= $e(Lang::get('details.country')) ?>:</strong> <?= $e($dataset['country'] ?? Lang::get('details.no_country')) ?></p>
     <p><strong><?= $e(Lang::get('details.years')) ?>:</strong> <?= $e(Dataset::yearsText($dataset)) ?></p>
     <p><strong><?= $e(Lang::get('details.source')) ?>:</strong> <?= $e($dataset['source_code'] === Dataset::NO_SOURCE ? Lang::get('details.no_source') : $dataset['source']) ?></p>
@@ -81,6 +84,7 @@ $token = '<input type="hidden" name="_token" value="' . $e(Security::csrfToken()
         <?php endforeach; ?>
     </section>
 <?php endif; ?>
+<?php if ($chat !== null) { require __DIR__ . '/chat.php'; } ?>
 <?php if (count($versions) > 1): ?>
     <section class="card mb-3">
         <h2 class="mb-2"><?= $e(Lang::get('versions.title')) ?></h2>

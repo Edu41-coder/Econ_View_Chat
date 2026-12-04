@@ -75,7 +75,7 @@ final class DatasetStorage
 
     public static function file(string $path): string
     {
-        if (!preg_match('#\A(uploads/\d+/[0-9a-f]{32}\.(csv|xlsx?)|visualizations/\d+/[0-9a-f]{32}\.png)\z#', $path)) {
+        if (!preg_match('#\A(uploads/\d+/[0-9a-f]{32}\.(csv|xlsx?|json|xml|sql)|visualizations/\d+/[0-9a-f]{32}\.png)\z#', $path)) {
             throw new \InvalidArgumentException('Ruta de archivo no válida.');
         }
 

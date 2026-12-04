@@ -90,6 +90,7 @@ final class DatasetController extends Controller
             'project' => $project,
             'projects' => $owner ? (new Project())->allOf($this->userId(), Access::EDIT) : [],
             'breadcrumbs' => $crumbs,
+            'chat' => ChatController::panel($dataset, $this->request->input('chat')),
         ]);
     }
 

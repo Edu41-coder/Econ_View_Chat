@@ -6,6 +6,7 @@ use App\Core\Router;
 use App\Controllers\AdminController;
 use App\Controllers\AuthController;
 use App\Controllers\ChartController;
+use App\Controllers\ChatController;
 use App\Controllers\CleaningController;
 use App\Controllers\DatasetController;
 use App\Controllers\FolderController;
@@ -194,6 +195,34 @@ return static function (Router $router): void {
     $router->post('/datasets/{id}/details', [DatasetController::class, 'describe'], [
         new Authenticate(),
         new RequirePermission('datasets.manage'),
+    ]);
+    $router->get('/chat', [ChatController::class, 'index'], [
+        new Authenticate(),
+        new RequirePermission('chat.use'),
+    ]);
+    $router->post('/chat', [ChatController::class, 'ask'], [
+        new Authenticate(),
+        new RequirePermission('chat.use'),
+    ]);
+    $router->get('/chat/{id}', [ChatController::class, 'show'], [
+        new Authenticate(),
+        new RequirePermission('chat.use'),
+    ]);
+    $router->post('/chat/{id}', [ChatController::class, 'ask'], [
+        new Authenticate(),
+        new RequirePermission('chat.use'),
+    ]);
+    $router->delete('/chat/{id}', [ChatController::class, 'destroy'], [
+        new Authenticate(),
+        new RequirePermission('chat.use'),
+    ]);
+    $router->post('/datasets/{id}/chat', [ChatController::class, 'askDataset'], [
+        new Authenticate(),
+        new RequirePermission('chat.use'),
+    ]);
+    $router->post('/datasets/{id}/chat/{chat}', [ChatController::class, 'askDataset'], [
+        new Authenticate(),
+        new RequirePermission('chat.use'),
     ]);
     $router->get('/admin', [AdminController::class, 'index'], [
         new Authenticate(),

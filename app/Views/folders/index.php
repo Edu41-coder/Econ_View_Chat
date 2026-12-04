@@ -61,7 +61,7 @@ $branch = static function (?int $parentId) use (&$branch, $folders, $folderId, $
                 <input type="hidden" name="folder" value="<?= Security::escape($folderId ?? '') ?>">
                 <label class="mb-1" for="uploadFiles"><?= Security::escape(Lang::get('import.title')) ?></label>
                 <small class="mb-2"><?= Security::escape(Lang::get('import.help', ['max' => $megabytes])) ?></small>
-                <input class="mb-2" id="uploadFiles" type="file" name="files[]" accept=".csv,.xls,.xlsx" multiple required>
+                <input class="mb-2" id="uploadFiles" type="file" name="files[]" accept="<?= Security::escape('.' . implode(',.', \App\Services\FileInspector::FORMATS)) ?>" multiple required>
                 <label class="mb-1" for="sourceUrl"><?= Security::escape(Lang::get('import.source_url') . ' ' . Lang::get('import.optional')) ?></label>
                 <div class="d-flex flex-wrap gap-2">
                     <input class="flex-grow-1" id="sourceUrl" type="url" name="source_url" maxlength="1000">

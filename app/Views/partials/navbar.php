@@ -40,6 +40,11 @@ use App\Core\Lang;
                                 <?= Security::escape(Lang::get('search.title')) ?>
                             </a>
                         <?php endif; ?>
+                        <?php if (Auth::hasPermission('chat.use')): ?>
+                            <a class="d-inline-flex align-items-center gap-1 py-2" href="<?= Security::escape(Security::url('/chat')) ?>">
+                                <?= Security::escape(Lang::get('chat.menu')) ?>
+                            </a>
+                        <?php endif; ?>
                         <?php if (Auth::hasPermission('users.view')): ?>
                             <a class="d-inline-flex align-items-center gap-1 py-2" href="<?= Security::escape(Security::url('/admin')) ?>">
                                 <span class="nav-icon icon-users" aria-hidden="true"></span>Administración

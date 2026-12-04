@@ -44,16 +44,12 @@ use App\Core\Security;
     </section>
 <?php endif; ?>
 
-<?php if (Auth::check()): ?>
+<?php if (Auth::hasPermission('chat.use')): ?>
     <section class="card mt-3" aria-labelledby="assistantTitle">
         <h2 id="assistantTitle"><?= Security::escape(Lang::get('assistant.title')) ?></h2>
-        <p class="mt-2"><?= Security::escape(Lang::get('assistant.help')) ?></p>
-        <p class="mb-1"><strong><?= Security::escape(Lang::get('assistant.example_label')) ?></strong></p>
-        <blockquote class="border-start border-3 ps-3 user-select-all"><?= Security::escape(Lang::get('assistant.example')) ?></blockquote>
+        <p class="mt-2"><?= Security::escape(Lang::get('assistant.help_chat')) ?></p>
         <div>
-            <a class="button" href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">
-                <?= Security::escape(Lang::get('assistant.open')) ?><span class="visually-hidden"><?= Security::escape(Lang::get('assistant.new_tab')) ?></span>
-            </a>
+            <a class="button" href="<?= Security::escape(Security::url('/chat')) ?>"><?= Security::escape(Lang::get('assistant.open_chat')) ?></a>
         </div>
     </section>
 <?php endif; ?>

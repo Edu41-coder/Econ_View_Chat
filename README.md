@@ -8,10 +8,15 @@ inicialmente a Bolivia.
 1. Cree la base de datos `econ_view` y ejecute
    `database/migrations/001_initial_schema.sql` y después
    `002_folders.sql`, `003_folder_permission.sql`, `004_admin_datasets.sql`,
-   `005_admin_cleaning.sql`, `006_admin_sharing.sql` y `007_search.sql`.
+   `005_admin_cleaning.sql`, `006_admin_sharing.sql`, `007_search.sql`,
+   `008_chat.sql` y `009_chat_datasets.sql`.
 2. Copie `.env.example` como `.env`.
 3. Genere una `APP_KEY` aleatoria y configure `DB_*` sin publicar secretos.
-4. Configure Apache para que `public/` sea el directorio público. Para XAMPP con
+4. Instale las librerías del chat con Composer: `composer install --no-dev`.
+   Después escriba la clave de la API de Claude en `ANTHROPIC_API_KEY` del
+   `.env`. Sin clave, la app funciona pero el chat avisa de que no está
+   configurado.
+5. Configure Apache para que `public/` sea el directorio público. Para XAMPP con
    instalación en `htdocs`, use `http://localhost/Econ_View/public`.
 
 El directorio `storage/` debe permanecer fuera del acceso público. `public/`

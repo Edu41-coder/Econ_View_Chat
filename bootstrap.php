@@ -8,6 +8,8 @@ require_once __DIR__ . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'Core
     . DIRECTORY_SEPARATOR . 'Autoloader.php';
 
 App\Core\Autoloader::register(__DIR__ . DIRECTORY_SEPARATOR . 'app');
+// Librerías externas (SDK de Claude y Markdown), instaladas con Composer.
+require_once __DIR__ . DIRECTORY_SEPARATOR . 'vendor' . DIRECTORY_SEPARATOR . 'autoload.php';
 App\Core\Config::initialize(__DIR__);
 App\Core\Security::startSession();
 
