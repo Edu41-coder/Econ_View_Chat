@@ -1,5 +1,6 @@
 <?php
 
+use App\Core\Lang;
 use App\Core\Security;
 
 ?>
@@ -27,9 +28,14 @@ use App\Core\Security;
     <script src="<?= Security::escape($appUrl) ?>/assets/js/cleaning.js?v=<?= (int) @filemtime(dirname(__DIR__, 3) . '/public/assets/js/cleaning.js') ?>" defer></script>
     <script src="<?= Security::escape($appUrl) ?>/assets/js/charts.js?v=<?= (int) @filemtime(dirname(__DIR__, 3) . '/public/assets/js/charts.js') ?>" defer></script>
     <script src="<?= Security::escape($appUrl) ?>/assets/js/folders.js?v=<?= (int) @filemtime(dirname(__DIR__, 3) . '/public/assets/js/folders.js') ?>" defer></script>
-    <script src="<?= Security::escape($appUrl) ?>/assets/js/datatable-pagination.js?v=<?= (int) @filemtime(dirname(__DIR__, 3) . '/public/assets/js/datatable-pagination.js') ?>" defer></script>
+    <?php /* Textos de las tablas para datatable.js. No es código: el navegador no lo ejecuta. */ ?>
+    <script type="application/json" id="tableTexts"><?= json_encode(array_combine(
+        ['show', 'rows', 'range', 'pages', 'previous', 'next', 'page'],
+        array_map(static fn (string $key): string => Lang::get("table.$key"), ['show', 'rows', 'range', 'pages', 'previous', 'next', 'page']),
+    ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?></script>
     <script src="<?= Security::escape($appUrl) ?>/assets/js/datatable.js?v=<?= (int) @filemtime(dirname(__DIR__, 3) . '/public/assets/js/datatable.js') ?>" defer></script>
     <script src="<?= Security::escape($appUrl) ?>/assets/js/chart-counters.js?v=<?= (int) @filemtime(dirname(__DIR__, 3) . '/public/assets/js/chart-counters.js') ?>" defer></script>
+    <script src="<?= Security::escape($appUrl) ?>/assets/js/password-toggle.js?v=<?= (int) @filemtime(dirname(__DIR__, 3) . '/public/assets/js/password-toggle.js') ?>" defer></script>
     <script src="<?= Security::escape($appUrl) ?>/assets/js/chat.js?v=<?= (int) @filemtime(dirname(__DIR__, 3) . '/public/assets/js/chat.js') ?>" defer></script>
 </body>
 </html>

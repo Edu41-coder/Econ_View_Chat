@@ -15,7 +15,9 @@ $suggested = $advice === null ? '' : ($x === '' ? $y : Lang::get('charts.default
 ?>
 <h1><?= $e($title) ?></h1>
 <p class="text-break"><?= $e(Lang::get('charts.intro', ['name' => $dataset['title'], 'number' => $dataset['version_number']])) ?></p>
-<?php if (count($dataset['sheets']) > 1): ?>
+<?php if (!empty($dataset['profile']['combined'])): ?>
+    <p><?= $e(Lang::get('cleaning.all_sheets', ['count' => $dataset['profile']['combined']])) ?></p>
+<?php elseif (count($dataset['sheets']) > 1): ?>
     <p><?= $e(Lang::get('charts.one_sheet')) ?></p>
 <?php endif; ?>
 <?php if ($advice !== null): ?>

@@ -7,15 +7,30 @@ namespace App\Services;
 /** Archivos privados de los conjuntos, dentro de storage/. */
 final class DatasetStorage
 {
-    /** Guarda un archivo subido, comprueba la copia y devuelve su ruta relativa. */
-    public static function store(int $ownerId, string $temporary, string $format, string $checksum): string
+    /**
+     * Guarda un archivo subido, o sacado de un ZIP ($uploaded false), comprueba la copia y devuelve su ruta relativa.
+     */
+    public static function store(int $ownerId, string $temporary, string $format, string $checksum, bool $uploaded = true): string
     {
-        $path = "uploads/$ownerId/" . bin2hex(random_bytes(16)) . ".$format";
+        return self::keep("uploads/$ownerId/" . bin2hex(random_bytes(16)) . ".$format", $temporary, $checksum, $uploaded);
+    }
+
+    /** Igual que store(), para un documento. */
+    public static function storeDocument(int $ownerId, string $temporary, string $format, string $checksum, bool $uploaded = true): string
+    {
+        return self::keep("documents/$ownerId/" . bin2hex(random_bytes(16)) . ".$format", $temporary, $checksum, $uploaded);
+    }
+
+    private static function keep(string $path, string $temporary, string $checksum, bool $uploaded): string
+    {
         $file = self::file($path);
+        if (!is_dir(dirname(dirname($file))) && !@mkdir(dirname(dirname($file)), 0770) && !is_dir(dirname(dirname($file)))) {
+            throw new \RuntimeException('No se pudo crear la carpeta privada de archivos.');
+        }
         if (!is_dir(dirname($file)) && !@mkdir(dirname($file), 0770) && !is_dir(dirname($file))) {
             throw new \RuntimeException('No se pudo crear la carpeta privada de archivos.');
         }
-        if (!@move_uploaded_file($temporary, $file)) {
+        if (!($uploaded ? @move_uploaded_file($temporary, $file) : @rename($temporary, $file))) {
             throw new \RuntimeException('No se pudo guardar el archivo subido.');
         }
         @chmod($file, 0660);
@@ -75,7 +90,8 @@ final class DatasetStorage
 
     public static function file(string $path): string
     {
-        if (!preg_match('#\A(uploads/\d+/[0-9a-f]{32}\.(csv|xlsx?|json|xml|sql)|visualizations/\d+/[0-9a-f]{32}\.png)\z#', $path)) {
+        if (!preg_match('#\A(uploads/\d+/[0-9a-f]{32}\.(csv|xlsx?|json|xml|sql)|visualizations/\d+/[0-9a-f]{32}\.png'
+            . '|documents/\d+/[0-9a-f]{32}\.(pdf|txt|md|py|ipynb))\z#', $path)) {
             throw new \InvalidArgumentException('Ruta de archivo no válida.');
         }
 

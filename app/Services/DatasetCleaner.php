@@ -77,6 +77,8 @@ final class DatasetCleaner
             'format' => $dataset['format_code'],
             'delimiter' => $dataset['profile']['delimiter'] ?? ',',
             'encoding' => $dataset['profile']['encoding'] ?? 'UTF-8',
+            // Excel importado con varias hojas con datos: se usan todas, apiladas en una tabla.
+            'combine_sheets' => !empty($dataset['profile']['combined']),
         ];
     }
 

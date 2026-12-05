@@ -29,7 +29,10 @@ use App\Core\Security;
                 <a href="<?= Security::escape(Security::url('/folders')) ?>"><?= Security::escape(Lang::get('home.upload')) ?></a></p>
         <?php else: ?>
             <div class="table-wrap">
-                <table>
+                <table data-table>
+                    <thead>
+                        <tr><th><?= Security::escape(Lang::get('table.dataset')) ?></th><th><?= Security::escape(Lang::get('table.updated')) ?></th></tr>
+                    </thead>
                     <tbody>
                         <?php foreach ($recent as $dataset): ?>
                             <tr>

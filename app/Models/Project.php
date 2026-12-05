@@ -187,9 +187,13 @@ final class Project extends Model
         }, $statement->fetchAll());
     }
 
-    /** Saca del proyecto los conjuntos de una persona, o todos. Incluye los de la papelera. */
+    /** Saca del proyecto los conjuntos y documentos de una persona, o todos. Incluye los de la papelera. */
     private function release(int $id, ?int $ownerId): void
     {
+        $this->run(
+            'UPDATE documents SET project_id = NULL, updated_at = updated_at WHERE project_id = ? AND (? IS NULL OR owner_id = ?)',
+            [$id, $ownerId, $ownerId],
+        );
         $statement = $this->database->prepare('SELECT id FROM datasets WHERE project_id = ? AND (? IS NULL OR owner_id = ?)');
         $statement->execute([$id, $ownerId, $ownerId]);
         foreach ($statement->fetchAll(\PDO::FETCH_COLUMN) as $datasetId) {

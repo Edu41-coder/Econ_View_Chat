@@ -6,8 +6,16 @@ use App\Core\Lang;
 
 ?>
 <header class="topbar">
-    <nav class="container navbar navbar-expand-lg site-navbar py-2" aria-label="Navegación principal">
-        <a class="brand" href="<?= Security::escape(Security::url('/')) ?>">Econ View</a>
+    <nav class="container navbar navbar-expand-lg site-navbar py-2 position-relative" aria-label="Navegación principal">
+        <a class="brand" href="<?= Security::escape(Security::url('/')) ?>">
+            <img class="brand-logo" src="<?= Security::escape(Security::url('/assets/img/logo-econ-view.png')) ?>"
+                 alt="Econ View" width="66" height="56">
+        </a>
+        <?php if ($user === null): ?>
+            <?php /* En el inicio de sesión, el logotipo financiero va en el centro de la barra. */ ?>
+            <img class="navbar-banner d-none d-md-block" src="<?= Security::escape(Security::url('/assets/img/logo-econ-view-banner.png')) ?>"
+                 alt="" width="307" height="48">
+        <?php endif; ?>
         <?php if ($showNavLinks): ?>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
                     data-bs-target="#mainNavigation" aria-controls="mainNavigation" aria-expanded="false"
@@ -37,12 +45,12 @@ use App\Core\Lang;
                         <?php endif; ?>
                         <?php if (Auth::hasPermission('datasets.manage')): ?>
                             <a class="d-inline-flex align-items-center gap-1 py-2" href="<?= Security::escape(Security::url('/search')) ?>">
-                                <?= Security::escape(Lang::get('search.title')) ?>
+                                <span class="nav-icon icon-search" aria-hidden="true"></span><?= Security::escape(Lang::get('search.title')) ?>
                             </a>
                         <?php endif; ?>
                         <?php if (Auth::hasPermission('chat.use')): ?>
                             <a class="d-inline-flex align-items-center gap-1 py-2" href="<?= Security::escape(Security::url('/chat')) ?>">
-                                <?= Security::escape(Lang::get('chat.menu')) ?>
+                                <span class="nav-icon icon-chat" aria-hidden="true"></span><?= Security::escape(Lang::get('chat.menu')) ?>
                             </a>
                         <?php endif; ?>
                         <?php if (Auth::hasPermission('users.view')): ?>

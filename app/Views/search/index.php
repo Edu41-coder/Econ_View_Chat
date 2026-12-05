@@ -7,7 +7,6 @@ use App\Models\Search;
 use App\Services\FileInspector;
 
 $e = static fn (mixed $value): string => Security::escape($value);
-$link = static fn (int $number): string => $e(Security::url('/search') . '?' . http_build_query($filters + ['page' => $number]));
 ?>
 <h1><?= $e($title) ?></h1>
 <p><?= $e(Lang::get('search.help')) ?></p>
@@ -56,7 +55,7 @@ $link = static fn (int $number): string => $e(Security::url('/search') . '?' . h
     <p><?= $e(Lang::get('search.empty')) ?></p>
 <?php else: ?>
     <div class="table-wrap table-responsive">
-        <table>
+        <table data-table data-page-size="25">
             <thead>
                 <tr>
                     <?php foreach (['search.name', 'details.country', 'details.years', 'details.source', 'search.format', 'search.owner'] as $key): ?>
@@ -78,11 +77,7 @@ $link = static fn (int $number): string => $e(Security::url('/search') . '?' . h
             </tbody>
         </table>
     </div>
-    <?php if ($pages > 1): ?>
-        <nav class="pagination" aria-label="<?= $e(Lang::get('search.pages')) ?>">
-            <?php if ($currentPage > 1): ?><a href="<?= $link($currentPage - 1) ?>"><?= $e(Lang::get('search.previous')) ?></a><?php endif; ?>
-            <span><?= $e(Lang::get('search.page', ['page' => $currentPage, 'pages' => $pages])) ?></span>
-            <?php if ($currentPage < $pages): ?><a href="<?= $link($currentPage + 1) ?>"><?= $e(Lang::get('search.next')) ?></a><?php endif; ?>
-        </nav>
+    <?php if ($total > count($rows)): ?>
+        <p><?= $e(Lang::get('search.limited', ['max' => count($rows)])) ?></p>
     <?php endif; ?>
 <?php endif; ?>

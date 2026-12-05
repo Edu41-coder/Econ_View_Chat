@@ -32,7 +32,6 @@ final class HomeController extends Controller
             'cards' => $cards,
             'canManage' => Auth::hasPermission('datasets.manage'),
             'recent' => Auth::hasPermission('datasets.manage') ? $datasets->recentOf($userId) : [],
-            'breadcrumbs' => [['label' => Lang::get('home.title'), 'url' => null]],
         ]);
     }
 }

@@ -11,6 +11,7 @@ use App\Core\HttpException;
 use App\Core\Lang;
 use App\Core\Response;
 use App\Models\Access;
+use App\Models\Document;
 use App\Models\Project;
 use App\Models\ShareException;
 use App\Models\Sharing;
@@ -22,6 +23,7 @@ final class ProjectController extends Controller
     {
         $this->render('projects/index', [
             'title' => Lang::get('projects.title'),
+            'breadcrumbs' => [['label' => Lang::get('projects.title'), 'url' => null, 'icon' => 'users']],
             'projects' => (new Project())->allOf($this->userId()),
         ]);
     }
@@ -45,6 +47,7 @@ final class ProjectController extends Controller
             'project' => $project,
             'members' => $model->members($project['id']),
             'datasets' => $model->datasets($project['id']),
+            'documents' => (new Document())->ofProject($project['id']),
             'userId' => $this->userId(),
             'breadcrumbs' => [
                 ['label' => Lang::get('projects.title'), 'url' => '/projects'],
@@ -95,6 +98,16 @@ final class ProjectController extends Controller
     {
         $id = $this->projectOrFail()['id'];
         if (!(new Project())->withdraw($this->userId(), $id, $this->parameter('dataset'))) {
+            throw $this->notFound();
+        }
+        Flash::add('success', Lang::get('projects.withdrawn'));
+        Response::redirect("/projects/$id");
+    }
+
+    public function withdrawDocument(): void
+    {
+        $id = $this->projectOrFail()['id'];
+        if (!(new Document())->withdraw($this->userId(), $id, $this->parameter('document'))) {
             throw $this->notFound();
         }
         Flash::add('success', Lang::get('projects.withdrawn'));

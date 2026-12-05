@@ -40,7 +40,9 @@ $token = '<input type="hidden" name="_token" value="' . $e(Security::csrfToken()
 <?php if ($canEdit && Auth::hasPermission('datasets.process')): ?>
     <section class="card mb-3">
         <h2 class="mb-2"><?= $e(Lang::get('cleaning.title')) ?></h2>
-        <?php if (count($dataset['sheets']) > 1): ?>
+        <?php if (!empty($dataset['profile']['combined'])): ?>
+            <p><?= $e(Lang::get('cleaning.all_sheets', ['count' => $dataset['profile']['combined']])) ?></p>
+        <?php elseif (count($dataset['sheets']) > 1): ?>
             <p><?= $e(Lang::get('cleaning.one_sheet')) ?></p>
         <?php endif; ?>
         <?php if ($pendingCleaning !== null): ?>
@@ -84,12 +86,34 @@ $token = '<input type="hidden" name="_token" value="' . $e(Security::csrfToken()
         <?php endforeach; ?>
     </section>
 <?php endif; ?>
+<?php if ($documents !== [] || $owner): ?>
+    <section class="card mb-3">
+        <h2 class="mb-2"><?= $e(Lang::get('documents.title')) ?></h2>
+        <?php if ($owner): ?>
+            <p<?= $documents === [] ? ' class="mb-0"' : '' ?>><?= $e(Lang::get('documents.link_help')) ?></p>
+        <?php endif; ?>
+        <?php if ($documents !== []): ?>
+            <ul class="document-list mb-0">
+                <?php foreach ($documents as $item): ?>
+                    <li>
+                        <span class="nav-icon icon-document" aria-hidden="true"></span>
+                        <a class="text-break" href="<?= $e(Security::url('/documents/' . $item['id'])) ?>"><?= $e($item['title']) ?></a>
+                        <span class="chat-muted"> · <?= $e(Lang::get('documents.kind.' . $item['format_code'])) ?></span>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
+    </section>
+<?php endif; ?>
 <?php if ($chat !== null) { require __DIR__ . '/chat.php'; } ?>
 <?php if (count($versions) > 1): ?>
     <section class="card mb-3">
         <h2 class="mb-2"><?= $e(Lang::get('versions.title')) ?></h2>
         <div class="table-wrap">
-            <table>
+            <table data-table>
+                <thead>
+                    <tr><th><?= $e(Lang::get('table.version')) ?></th><th><?= $e(Lang::get('table.contents')) ?></th><th data-sort="false"><?= $e(Lang::get('table.actions')) ?></th><th data-sort="false"><?= $e(Lang::get('table.status')) ?></th></tr>
+                </thead>
                 <tbody>
                     <?php foreach ($versions as $version): $versionUrl = $url . '/versions/' . (int) $version['id']; ?>
                         <tr>
@@ -157,7 +181,10 @@ $token = '<input type="hidden" name="_token" value="' . $e(Security::csrfToken()
         </form>
         <?php if ($shares !== []): ?>
             <div class="table-wrap">
-                <table>
+                <table data-table>
+                    <thead>
+                        <tr><th><?= $e(Lang::get('table.person')) ?></th><th><?= $e(Lang::get('table.permission')) ?></th><th data-sort="false"><?= $e(Lang::get('table.actions')) ?></th></tr>
+                    </thead>
                     <tbody>
                         <?php foreach ($shares as $share): ?>
                             <tr>

@@ -16,10 +16,10 @@ use League\CommonMark\Renderer\ChildNodeRendererInterface;
 use League\CommonMark\Renderer\NodeRendererInterface;
 
 /**
- * Convierte el texto de Claude en HTML seguro. El contenido viene de la web y no es de confianza:
- * se escapa todo el HTML, solo se aceptan enlaces http, https y mailto, y no se cargan imágenes.
+ * Convierte Markdown en HTML seguro: las respuestas de Claude y los documentos .md subidos. Ninguno es de
+ * confianza: se escapa todo el HTML, no se aceptan enlaces javascript: ni similares y no se cargan imágenes.
  */
-final class ChatMarkdown
+final class Markdown
 {
     private ?MarkdownConverter $converter = null;
 

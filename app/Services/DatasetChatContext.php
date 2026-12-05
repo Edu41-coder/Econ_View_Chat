@@ -87,6 +87,10 @@ final class DatasetChatContext
             $lines[] = 'Enlace de origen: ' . $dataset['source_reference'];
         }
         $lines[] = 'Filas: ' . $summary['rows'] . '. Columnas: ' . $summary['columns'] . '.';
+        if (!empty($version['profile']['combined'])) {
+            $lines[] = 'La tabla junta las ' . $version['profile']['combined'] . ' hojas con datos del Excel original. '
+                . 'La primera columna dice de qué hoja viene cada fila.';
+        }
         $lines[] = '';
         $lines[] = 'Resumen por columna (los números usan punto decimal):';
         foreach ($summary['list'] as $index => $column) {

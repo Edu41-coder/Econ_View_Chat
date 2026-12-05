@@ -8,6 +8,7 @@ use App\Core\Controller;
 use App\Core\Auth;
 use App\Core\Flash;
 use App\Core\HttpException;
+use App\Core\Lang;
 use App\Core\Response;
 use App\Core\Validator;
 use App\Models\Role;
@@ -20,7 +21,7 @@ final class AdminController extends Controller
         $this->render('admin/index', [
             'title' => 'Usuarios',
             'users' => (new User())->all(),
-            'breadcrumbs' => [['label' => 'Administración', 'url' => null]],
+            'breadcrumbs' => [['label' => Lang::get('admin.title'), 'url' => null, 'icon' => 'users']],
         ]);
     }
 
@@ -33,8 +34,8 @@ final class AdminController extends Controller
             'old' => [],
             'errors' => [],
             'breadcrumbs' => [
-                ['label' => 'Usuarios', 'url' => '/admin'],
-                ['label' => 'Crear', 'url' => null],
+                ['label' => Lang::get('admin.title'), 'url' => '/admin'],
+                ['label' => Lang::get('admin.create'), 'url' => null],
             ],
         ]);
     }
@@ -52,8 +53,8 @@ final class AdminController extends Controller
                 'old' => $data,
                 'errors' => $validator->errors(),
                 'breadcrumbs' => [
-                    ['label' => 'Usuarios', 'url' => '/admin'],
-                    ['label' => 'Crear', 'url' => null],
+                    ['label' => Lang::get('admin.title'), 'url' => '/admin'],
+                    ['label' => Lang::get('admin.create'), 'url' => null],
                 ],
             ]);
             return;
@@ -76,8 +77,8 @@ final class AdminController extends Controller
             'old' => $user,
             'errors' => [],
             'breadcrumbs' => [
-                ['label' => 'Usuarios', 'url' => '/admin'],
-                ['label' => 'Editar', 'url' => null],
+                ['label' => Lang::get('admin.title'), 'url' => '/admin'],
+                ['label' => Lang::get('admin.edit'), 'url' => null],
             ],
         ]);
     }
@@ -96,8 +97,8 @@ final class AdminController extends Controller
                 'old' => $data,
                 'errors' => $validator->errors(),
                 'breadcrumbs' => [
-                    ['label' => 'Usuarios', 'url' => '/admin'],
-                    ['label' => 'Editar', 'url' => null],
+                    ['label' => Lang::get('admin.title'), 'url' => '/admin'],
+                    ['label' => Lang::get('admin.edit'), 'url' => null],
                 ],
             ]);
             return;

@@ -135,10 +135,11 @@ final class Dataset extends Model
     public function assertQuota(int $ownerId, int $size): void
     {
         $statement = $this->database->prepare(
-            'SELECT COALESCE(SUM(v.size_bytes), 0) FROM dataset_versions v
-             INNER JOIN datasets d ON d.id = v.dataset_id WHERE d.owner_id = ?',
+            'SELECT (SELECT COALESCE(SUM(v.size_bytes), 0) FROM dataset_versions v
+                     INNER JOIN datasets d ON d.id = v.dataset_id WHERE d.owner_id = ?)
+                  + (SELECT COALESCE(SUM(size_bytes), 0) FROM documents WHERE owner_id = ?)',
         );
-        $statement->execute([$ownerId]);
+        $statement->execute([$ownerId, $ownerId]);
         if ((int) $statement->fetchColumn() + $size > self::QUOTA_MB * 1024 * 1024) {
             throw new ImportException('quota', Lang::get('import.error.quota', ['max' => self::QUOTA_MB]));
         }

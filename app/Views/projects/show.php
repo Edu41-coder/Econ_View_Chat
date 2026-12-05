@@ -28,7 +28,10 @@ $confirm = static fn (string $title, string $text): string => ' data-confirm="' 
         <p class="mb-0"><?= $e(Lang::get('projects.no_data')) ?></p>
     <?php else: ?>
         <div class="table-wrap">
-            <table>
+            <table data-table>
+                <thead>
+                    <tr><th><?= $e(Lang::get('table.dataset')) ?></th><th><?= $e(Lang::get('table.owner')) ?></th><th data-sort="false"><?= $e(Lang::get('table.actions')) ?></th></tr>
+                </thead>
                 <tbody>
                     <?php foreach ($datasets as $dataset): ?>
                         <tr>
@@ -51,6 +54,37 @@ $confirm = static fn (string $title, string $text): string => ' data-confirm="' 
     <?php endif; ?>
 </section>
 
+<?php if ($documents !== []): ?>
+    <section class="card mb-3">
+        <h2 class="mb-2"><?= $e(Lang::get('documents.title')) ?></h2>
+        <div class="table-wrap">
+            <table data-table>
+                <thead>
+                    <tr><th><?= $e(Lang::get('table.document')) ?></th><th><?= $e(Lang::get('table.type')) ?></th><th><?= $e(Lang::get('table.owner')) ?></th><th data-sort="false"><?= $e(Lang::get('table.actions')) ?></th></tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($documents as $document): ?>
+                        <tr>
+                            <td class="text-break"><a href="<?= $e(Security::url('/documents/' . $document['id'])) ?>"><?= $e($document['title']) ?></a></td>
+                            <td><?= $e(Lang::get('documents.kind.' . $document['format_code'])) ?></td>
+                            <td class="text-break"><?= $e(Lang::get('sharing.owner', ['name' => $document['owner_name']])) ?></td>
+                            <td>
+                                <?php if ($owner || (int) $document['owner_id'] === $userId): ?>
+                                    <form class="inline-form" method="post" action="<?= $url ?>/documents/<?= (int) $document['id'] ?>"<?= $confirm(Lang::get('projects.withdraw'), Lang::get('projects.withdraw_confirm', ['name' => $document['title']])) ?>>
+                                        <?= $token ?>
+                                        <input type="hidden" name="_method" value="DELETE">
+                                        <button class="link-button danger" type="submit"><?= $e(Lang::get('projects.withdraw')) ?></button>
+                                    </form>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </section>
+<?php endif; ?>
+
 <section class="card mb-3">
     <h2 class="mb-2"><?= $e(Lang::get('projects.members')) ?></h2>
     <?php if ($owner): ?>
@@ -63,7 +97,10 @@ $confirm = static fn (string $title, string $text): string => ' data-confirm="' 
         <p class="mb-0"><?= $e(Lang::get('projects.no_members')) ?></p>
     <?php else: ?>
         <div class="table-wrap">
-            <table>
+            <table data-table>
+                <thead>
+                    <tr><th><?= $e(Lang::get('table.member')) ?></th><th><?= $e(Lang::get('table.permission')) ?></th><th data-sort="false"><?= $e(Lang::get('table.actions')) ?></th></tr>
+                </thead>
                 <tbody>
                     <?php foreach ($members as $member): $self = (int) $member['id'] === $userId; ?>
                         <tr>

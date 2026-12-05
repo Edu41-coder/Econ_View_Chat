@@ -1,5 +1,6 @@
 <?php
 
+use App\Core\Lang;
 use App\Core\Security;
 
 $isEditing = $editing !== null;
@@ -28,8 +29,13 @@ $action = $isEditing ? '/admin/users/' . $editing['id'] : '/admin/users';
         <?php endforeach; ?>
 
         <label for="password">Contraseña<?= $isEditing ? ' (vacía para conservar)' : '' ?></label>
-        <input id="password" name="password" type="password"
-               autocomplete="new-password" <?= $isEditing ? '' : 'required' ?>>
+        <div class="password-field">
+            <input id="password" name="password" type="password"
+                   autocomplete="new-password" <?= $isEditing ? '' : 'required' ?>>
+            <button type="button" class="password-toggle" aria-controls="password" aria-pressed="false"
+                    data-password-toggle data-show="<?= Security::escape(Lang::get('auth.password.show')) ?>"
+                    data-hide="<?= Security::escape(Lang::get('auth.password.hide')) ?>" hidden><?= Security::escape(Lang::get('auth.password.show')) ?></button>
+        </div>
         <small>Mínimo 12 caracteres.</small>
         <?php foreach ($errors['password'] ?? [] as $error): ?>
             <small class="field-error"><?= Security::escape($error) ?></small>

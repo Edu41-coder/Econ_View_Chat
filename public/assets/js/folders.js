@@ -1,3 +1,35 @@
+// «Mis datos»: marcar elementos para descargarlos en ZIP. Las casillas pertenecen al formulario del ZIP (atributo
+// form) y se envían aunque su fila esté en otra página de la tabla, porque la paginación solo las oculta.
+(function () {
+    'use strict';
+
+    const form = document.getElementById('zipForm');
+    if (!form) return;
+    const button = form.querySelector('button[type="submit"]');
+    const all = document.querySelector('[data-zip-all]');
+    const items = Array.from(document.querySelectorAll('[data-zip-item]'));
+
+    function update() {
+        const count = items.filter(function (item) { return item.checked; }).length;
+        button.textContent = count === 0 ? button.dataset.zipLabel : button.dataset.zipSelected.replace('{count}', count);
+        button.title = count === 0 ? button.dataset.zipHelp : button.dataset.zipSelectedHelp;
+        if (all) {
+            all.checked = count > 0 && count === items.length;
+            all.indeterminate = count > 0 && count < items.length;
+        }
+    }
+
+    items.forEach(function (item) { item.addEventListener('change', update); });
+    if (all) {
+        all.addEventListener('change', function () {
+            items.forEach(function (item) { item.checked = all.checked; });
+            update();
+        });
+    }
+    // Al volver con el botón «atrás», el navegador puede restaurar casillas marcadas.
+    window.addEventListener('pageshow', update);
+    update();
+})();
 // «Mis datos»: arrastrar archivos del ordenador para subirlos y elementos para moverlos.
 (function () {
     'use strict';

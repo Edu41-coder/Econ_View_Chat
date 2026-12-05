@@ -16,12 +16,14 @@ use App\Models\Access;
 use App\Models\Chart;
 use App\Models\Chat;
 use App\Models\Dataset;
+use App\Models\Document;
 use App\Services\ChatException;
-use App\Services\ChatMarkdown;
+use App\Services\Markdown;
 use App\Services\ChatUsedException;
 use App\Services\ClaudeChat;
 use App\Services\DatasetChatContext;
 use App\Services\DatasetStorage;
+use App\Services\DocumentChatBlock;
 
 /**
  * Chat con Claude. El general busca datos económicos en la web; el de un conjunto, además, interpreta sus datos
@@ -65,7 +67,7 @@ final class ChatController extends Controller
         $this->finish($model, $userId, $conversationId, $question, $answer, null, '/chat/{id}#last');
     }
 
-    /** Pregunta sobre un conjunto. Se envían su resumen, una muestra, la tabla completa y el gráfico elegido. */
+    /** Pregunta sobre un conjunto. Se envían su resumen, una muestra, la tabla completa, el gráfico y los documentos elegidos. */
     public function askDataset(): void
     {
         $userId = (int) Auth::id();
@@ -98,6 +100,7 @@ final class ChatController extends Controller
         if ($version === null) {
             $this->fail($back, Lang::get('chat.data.error.version'), $question);
         }
+        [$documentIds, $documents] = $this->chosenDocuments($back, $question, $userId, $datasetId);
 
         $this->start($model, $userId, $back, $question);
         try {
@@ -107,15 +110,18 @@ final class ChatController extends Controller
             $model->unlock($userId);
             $this->fail($back, Lang::get($e->getMessage()), $question, true);
         }
+        $messages = $conversation === null ? [] : $model->history((int) $conversation['id']);
+        $earlier = $this->earlierDocuments($messages, $documentIds, $userId, $datasetId);
         $history = [];
-        foreach ($conversation === null ? [] : $model->history((int) $conversation['id']) as $message) {
+        foreach ($messages as $index => $message) {
             $history[] = [
                 'role' => $message['role'],
                 'content' => $message['content'],
                 'image' => $message['visualization_id'] === null ? null : $this->chartImage($message['visualization_id'], $userId, $datasetId),
+                'documents' => $earlier[$index] ?? [],
             ];
         }
-        $history[] = ['role' => 'user', 'content' => $question, 'image' => $image];
+        $history[] = ['role' => 'user', 'content' => $question, 'image' => $image, 'documents' => $documents];
         $answer = $this->reply($model, $userId, $back, $question, $history, $context);
 
         $this->finish($model, $userId, $conversation === null ? null : (int) $conversation['id'], $question, $answer, [
@@ -123,6 +129,7 @@ final class ChatController extends Controller
             'version_id' => (int) $version['id'],
             'visualization_id' => $chartId,
             'file' => $context['csv'] !== null,
+            'documents' => $documentIds,
         ], "/datasets/$datasetId?chat={id}#chat-last");
     }
 
@@ -157,7 +164,7 @@ final class ChatController extends Controller
             $conversation = $model->find($userId, (int) $selected, (int) $dataset['id']);
         }
         if ($conversation !== null) {
-            $markdown = new ChatMarkdown();
+            $markdown = new Markdown();
             foreach ($model->messages((int) $conversation['id']) as $message) {
                 $message['html'] = $message['role'] === 'assistant' ? $markdown->toHtml($message['content']) : null;
                 $messages[] = $message;
@@ -184,7 +191,7 @@ final class ChatController extends Controller
     {
         $userId = (int) Auth::id();
         $model = new Chat();
-        $markdown = new ChatMarkdown();
+        $markdown = new Markdown();
         $messages = [];
         if ($conversation !== null) {
             foreach ($model->messages((int) $conversation['id']) as $message) {
@@ -196,7 +203,7 @@ final class ChatController extends Controller
         unset($_SESSION[self::DRAFT]);
         $limit = self::dailyLimit();
 
-        $breadcrumbs = [['label' => Lang::get('home.title'), 'url' => '/'], ['label' => Lang::get('chat.title'), 'url' => $conversation === null ? null : '/chat']];
+        $breadcrumbs = [['label' => Lang::get('chat.title'), 'url' => $conversation === null ? null : '/chat', 'icon' => 'chat']];
         if ($conversation !== null) {
             $breadcrumbs[] = ['label' => $conversation['title'], 'url' => null];
         }
@@ -286,6 +293,70 @@ final class ChatController extends Controller
         }
 
         return $dataset;
+    }
+
+    /**
+     * Documentos marcados para la pregunta: deben estar ligados a este conjunto y el usuario debe poder leerlos.
+     *
+     * @return array{0: list<int>, 1: list<array>} Sus identificadores y sus bloques para Claude.
+     */
+    private function chosenDocuments(string $back, string $question, int $userId, int $datasetId): array
+    {
+        $posted = $this->request->post('documents');
+        $chosen = is_array($posted) ? array_values(array_unique(array_filter($posted, static fn (mixed $value): bool => is_string($value) && ctype_digit($value)))) : [];
+        if (count($chosen) > DocumentChatBlock::MAX_DOCUMENTS) {
+            $this->fail($back, Lang::get('chat.data.error.documents', ['max' => DocumentChatBlock::MAX_DOCUMENTS]), $question);
+        }
+        $ids = [];
+        $blocks = [];
+        foreach ($chosen as $value) {
+            $document = (new Document())->find((int) $value, $userId);
+            if ($document === null || $document['dataset_id'] !== $datasetId) {
+                $this->fail($back, Lang::get('chat.data.error.document'), $question);
+            }
+            try {
+                $blocks[] = DocumentChatBlock::of($document);
+            } catch (ChatException $e) {
+                $this->fail($back, Lang::get($e->getMessage(), ['title' => $document['title']]), $question);
+            }
+            $ids[] = $document['id'];
+        }
+
+        return [$ids, $blocks];
+    }
+
+    /**
+     * Documentos de preguntas anteriores que se vuelven a enviar, de los más recientes a los más antiguos, hasta
+     * completar el máximo. Los que ya no se pueden leer, o ya no son de este conjunto, se omiten.
+     *
+     * @param list<array{document_ids: list<int>}> $messages
+     * @param list<int> $sent
+     * @return array<int, list<array>> Bloques por posición del mensaje.
+     */
+    private function earlierDocuments(array $messages, array $sent, int $userId, int $datasetId): array
+    {
+        $left = DocumentChatBlock::MAX_DOCUMENTS - count($sent);
+        $blocks = [];
+        for ($i = count($messages) - 1; $i >= 0 && $left > 0; $i--) {
+            foreach ($messages[$i]['document_ids'] as $id) {
+                if ($left === 0 || in_array($id, $sent, true)) {
+                    continue;
+                }
+                $document = (new Document())->find($id, $userId);
+                if ($document === null || $document['dataset_id'] !== $datasetId) {
+                    continue;
+                }
+                try {
+                    $blocks[$i][] = DocumentChatBlock::of($document);
+                } catch (ChatException) {
+                    continue;
+                }
+                $sent[] = $id;
+                $left--;
+            }
+        }
+
+        return $blocks;
     }
 
     /** Imagen de un gráfico que el usuario aún puede ver y que es de este conjunto; si no, ninguna. */

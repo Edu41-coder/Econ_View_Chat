@@ -10,8 +10,11 @@ use App\Core\Flash;
 use App\Core\HttpException;
 use App\Core\Lang;
 use App\Core\Response;
+use App\Models\Document;
 use App\Models\Folder;
 use App\Models\FolderException;
+use App\Services\ImportException;
+use App\Services\ZipExporter;
 
 /** Carpetas propias de «Mis datos». */
 final class FolderController extends Controller
@@ -89,6 +92,44 @@ final class FolderController extends Controller
         Response::redirect($this->urlOf($parentId));
     }
 
+    /** Descarga la carpeta, o todas, en un ZIP. */
+    public function zip(): void
+    {
+        $id = $this->request->parameter('id') === null ? null : $this->routeId();
+        if ($id !== null) {
+            $this->foldersWith($id);
+        }
+        try {
+            $zip = ZipExporter::export($this->ownerId(), $id, $this->request->input('versions') === '1', $this->selection());
+        } catch (ImportException $exception) {
+            Flash::add('error', $exception->getMessage());
+            Response::redirect($this->urlOf($id));
+        }
+        session_write_close();
+        ignore_user_abort(true);
+        set_time_limit(300);
+        header('Content-Type: application/zip');
+        header('Content-Length: ' . filesize($zip['file']));
+        header('Cache-Control: private, no-store');
+        header('Content-Disposition: attachment; filename="datos.zip"; filename*=UTF-8\'\'' . rawurlencode($zip['name']));
+        readfile($zip['file']);
+        @unlink($zip['file']);
+    }
+
+    /** Elementos marcados en la tabla para el ZIP, o null si no se marcó ninguno (se descarga la carpeta entera). */
+    private function selection(): ?array
+    {
+        $selection = [];
+        foreach (['folders', 'datasets', 'documents'] as $key) {
+            $values = $this->request->input($key, []);
+            $selection[$key] = is_array($values) ? array_values(array_unique(array_filter(array_map(
+                static fn (mixed $value): int|false => is_string($value) ? filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) : false,
+                array_slice($values, 0, 5000),
+            ), static fn (int|false $value): bool => $value !== false))) : [];
+        }
+        return array_merge(...array_values($selection)) === [] ? null : $selection;
+    }
+
     private function show(?int $id): void
     {
         $model = new Folder();
@@ -100,13 +141,14 @@ final class FolderController extends Controller
             'folders' => $folders,
             'children' => Folder::children($folders, $id),
             'datasets' => $model->datasetsIn($this->ownerId(), $id),
+            'documents' => (new Document())->inFolder($this->ownerId(), $id),
             'breadcrumbs' => $this->breadcrumbs($folders, $id),
         ]);
     }
 
     private function breadcrumbs(array $folders, ?int $id, ?string $last = null): array
     {
-        $crumbs = [['label' => Lang::get('folders.title'), 'url' => '/folders']];
+        $crumbs = [['label' => Lang::get('folders.title'), 'url' => '/folders', 'icon' => 'folder']];
         foreach (Folder::path($folders, $id) as $folder) {
             $crumbs[] = ['label' => $folder['name'], 'url' => '/folders/' . $folder['id']];
         }

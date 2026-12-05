@@ -9,10 +9,11 @@ inicialmente a Bolivia.
    `database/migrations/001_initial_schema.sql` y después
    `002_folders.sql`, `003_folder_permission.sql`, `004_admin_datasets.sql`,
    `005_admin_cleaning.sql`, `006_admin_sharing.sql`, `007_search.sql`,
-   `008_chat.sql` y `009_chat_datasets.sql`.
+   `008_chat.sql`, `009_chat_datasets.sql`, `010_documents.sql` y
+   `011_chat_documents.sql`.
 2. Copie `.env.example` como `.env`.
 3. Genere una `APP_KEY` aleatoria y configure `DB_*` sin publicar secretos.
-4. Instale las librerías del chat con Composer: `composer install --no-dev`.
+4. Instale las librerías (chat y Markdown) con Composer: `composer install --no-dev`.
    Después escriba la clave de la API de Claude en `ANTHROPIC_API_KEY` del
    `.env`. Sin clave, la app funciona pero el chat avisa de que no está
    configurado.
@@ -38,6 +39,9 @@ No es necesario Node.js para ejecutar la aplicación.
 
 El alcance funcional y el modelo de datos de la etapa 1 se describen en
 `docs/requirements-and-data-model.md`.
+
+El manual para las personas que usan la aplicación está en
+[`docs/manual-de-uso.md`](docs/manual-de-uso.md).
 
 ## Autenticación y autorización
 

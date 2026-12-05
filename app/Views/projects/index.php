@@ -20,7 +20,10 @@ $e = static fn (mixed $value): string => Security::escape($value);
     <?php if ($projects === []): ?>
         <p class="p-3 mb-0"><?= $e(Lang::get('projects.empty')) ?></p>
     <?php else: ?>
-        <table>
+        <table data-table>
+            <thead>
+                <tr><th><?= $e(Lang::get('table.name')) ?></th><th><?= $e(Lang::get('table.owner')) ?></th><th><?= $e(Lang::get('table.access')) ?></th></tr>
+            </thead>
             <tbody>
                 <?php foreach ($projects as $project): ?>
                     <tr>

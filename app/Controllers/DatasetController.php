@@ -14,12 +14,15 @@ use App\Models\Access;
 use App\Models\Chart;
 use App\Models\Cleaning;
 use App\Models\Dataset;
+use App\Models\Document;
 use App\Models\Folder;
 use App\Models\Project;
 use App\Models\Search;
 use App\Models\Sharing;
 use App\Services\DatasetImporter;
 use App\Services\DatasetStorage;
+use App\Services\DocumentImporter;
+use App\Services\ZipImporter;
 use App\Services\ImportException;
 
 /** Conjuntos de datos propios y compartidos. */
@@ -41,17 +44,58 @@ final class DatasetController extends Controller
             Flash::add('error', Lang::get('import.error.none'));
         }
         foreach ($files as $file) {
+            $name = DatasetImporter::cleanName($file['name']);
             try {
-                DatasetImporter::import($this->userId(), $folderId, $file, $url === '' ? null : $url);
-                $saved++;
+                switch (ZipImporter::kind($name)) {
+                    case 'dataset':
+                        DatasetImporter::import($this->userId(), $folderId, $file, $url === '' ? null : $url);
+                        $saved++;
+                        break;
+                    case 'document':
+                        DocumentImporter::import($this->userId(), $folderId, $file);
+                        $saved++;
+                        break;
+                    case 'zip':
+                        $this->unzipped($name, ZipImporter::import($this->userId(), $folderId, $file, $url === '' ? null : $url));
+                        break;
+                    default:
+                        throw DatasetImporter::error('type');
+                }
             } catch (ImportException $exception) {
-                Flash::add('error', '«' . DatasetImporter::cleanName($file['name']) . '»: ' . $exception->getMessage());
+                Flash::add('error', '«' . $name . '»: ' . $exception->getMessage());
             }
         }
         if ($saved > 0) {
             Flash::add('success', Lang::get('import.saved', ['count' => $saved]));
         }
         Response::redirect($this->folderUrl($folderId));
+    }
+
+    /** Resumen de lo que se ha sacado de un ZIP. */
+    private function unzipped(string $name, array $result): void
+    {
+        if ($result['datasets'] + $result['documents'] > 0) {
+            Flash::add('success', Lang::get('import.zip_saved', [
+                'name' => $name, 'datasets' => $result['datasets'], 'documents' => $result['documents'],
+            ]));
+        }
+        if ($result['ignored'] !== []) {
+            $list = array_slice($result['ignored'], 0, 5);
+            Flash::add('error', Lang::get('import.zip_ignored', [
+                'name' => $name,
+                'count' => count($result['ignored']),
+                'list' => implode(', ', $list) . (count($result['ignored']) > 5 ? '…' : ''),
+            ]));
+        }
+        foreach (array_slice($result['errors'], 0, 10) as $error) {
+            Flash::add('error', $error);
+        }
+        if (count($result['errors']) > 10) {
+            Flash::add('error', Lang::get('import.zip_more', ['count' => count($result['errors']) - 10]));
+        }
+        if ($result['datasets'] + $result['documents'] === 0 && $result['ignored'] === [] && $result['errors'] === []) {
+            Flash::add('error', Lang::get('import.zip_empty', ['name' => $name]));
+        }
     }
 
     public function show(): void
@@ -90,6 +134,7 @@ final class DatasetController extends Controller
             'project' => $project,
             'projects' => $owner ? (new Project())->allOf($this->userId(), Access::EDIT) : [],
             'breadcrumbs' => $crumbs,
+            'documents' => (new Document())->ofDataset((int) $dataset['id'], $this->userId()),
             'chat' => ChatController::panel($dataset, $this->request->input('chat')),
         ]);
     }

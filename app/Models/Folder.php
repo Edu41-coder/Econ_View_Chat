@@ -52,6 +52,44 @@ final class Folder extends Model
         return $statement->fetchAll();
     }
 
+    /**
+     * Lo que se exporta en ZIP: conjuntos (con sus versiones) y documentos propios de esas carpetas,
+     * o de todas con $folderIds null.
+     *
+     * @param list<int>|null $folderIds
+     * @return array{datasets: list<array>, versions: list<array>, documents: list<array>}
+     */
+    public function contents(int $ownerId, ?array $folderIds): array
+    {
+        $where = $folderIds === null ? '' : ' AND folder_id IN (' . implode(',', array_fill(0, max(1, count($folderIds)), '?')) . ')';
+        $ids = $folderIds === null ? [] : ($folderIds === [] ? [0] : $folderIds);
+        $statement = $this->database->prepare(
+            "SELECT d.id, d.folder_id, d.title, d.current_version_id, d.source_reference, d.year_from, d.year_to,
+                    c.name_es AS country, s.code AS source_code, s.name AS source
+             FROM datasets d INNER JOIN data_sources s ON s.id = d.source_id LEFT JOIN countries c ON c.id = d.country_id
+             WHERE d.owner_id = ? AND d.deleted_at IS NULL" . str_replace('folder_id', 'd.folder_id', $where) . ' ORDER BY d.title, d.id',
+        );
+        $statement->execute([$ownerId, ...$ids]);
+        $datasets = $statement->fetchAll();
+        $versions = [];
+        if ($datasets !== []) {
+            $statement = $this->database->prepare(
+                'SELECT id, dataset_id, version_number, stage, storage_path, format_code, original_filename, size_bytes
+                 FROM dataset_versions WHERE dataset_id IN (' . implode(',', array_fill(0, count($datasets), '?')) . ')
+                 ORDER BY dataset_id, version_number',
+            );
+            $statement->execute(array_column($datasets, 'id'));
+            $versions = $statement->fetchAll();
+        }
+        $statement = $this->database->prepare(
+            "SELECT id, folder_id, title, format_code, storage_path, size_bytes FROM documents
+             WHERE owner_id = ? AND deleted_at IS NULL$where ORDER BY title, id",
+        );
+        $statement->execute([$ownerId, ...$ids]);
+
+        return ['datasets' => $datasets, 'versions' => $versions, 'documents' => $statement->fetchAll()];
+    }
+
     public static function children(array $folders, ?int $parentId): array
     {
         return array_values(array_filter(
@@ -158,6 +196,10 @@ final class Folder extends Model
             }
             $this->run(
                 'UPDATE datasets SET folder_id = ? WHERE folder_id = ? AND owner_id = ?',
+                [$parentId, $id, $ownerId],
+            );
+            $this->run(
+                'UPDATE documents SET folder_id = ? WHERE folder_id = ? AND owner_id = ?',
                 [$parentId, $id, $ownerId],
             );
             $this->run('DELETE FROM folders WHERE id = ? AND owner_id = ?', [$id, $ownerId]);

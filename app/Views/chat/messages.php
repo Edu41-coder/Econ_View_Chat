@@ -1,7 +1,7 @@
 <?php
 /**
  * Lista de mensajes de una conversación. Espera $messages, $e y $lastId (identificador del último mensaje).
- * Las respuestas ya vienen como HTML seguro de ChatMarkdown.
+ * Las respuestas ya vienen como HTML seguro de App\Services\Markdown.
  */
 
 use App\Core\Lang;
@@ -15,6 +15,9 @@ $lastIndex = count($messages) - 1;
             <?php if ($message['role'] === 'user'): ?>
                 <?php if (($message['chart_title'] ?? null) !== null): ?>
                     <p class="chat-attachment"><?= $e(Lang::get('chat.data.attached', ['title' => $message['chart_title']])) ?></p>
+                <?php endif; ?>
+                <?php if (($message['documents'] ?? []) !== []): ?>
+                    <p class="chat-attachment"><?= $e(Lang::get('chat.data.attached_documents', ['titles' => implode(', ', $message['documents'])])) ?></p>
                 <?php endif; ?>
                 <p class="chat-question"><?= $e($message['content']) ?></p>
             <?php else: ?>

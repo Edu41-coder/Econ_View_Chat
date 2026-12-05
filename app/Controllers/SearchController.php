@@ -30,18 +30,15 @@ final class SearchController extends Controller
             'year' => Dataset::year($this->text('year')),
             'source' => isset($sources[$source]) ? $source : '',
         ];
-        $page = max(1, (int) filter_var($this->text('page', '1'), FILTER_VALIDATE_INT));
-        $result = $model->find((int) Auth::id(), $filters, $page);
-        $pages = max(1, (int) ceil($result['total'] / Search::PAGE_SIZE));
+        $result = $model->find((int) Auth::id(), $filters);
         $this->render('search/index', [
             'title' => Lang::get('search.title'),
+            'breadcrumbs' => [['label' => Lang::get('search.title'), 'url' => null, 'icon' => 'search']],
             'filters' => $filters,
             'countries' => $countries,
             'sources' => $sources,
             'total' => $result['total'],
             'rows' => $result['rows'],
-            'currentPage' => min($page, $pages),
-            'pages' => $pages,
             'userId' => (int) Auth::id(),
         ]);
     }

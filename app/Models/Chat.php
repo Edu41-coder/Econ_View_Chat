@@ -107,10 +107,12 @@ final class Chat extends Model
              WHERE m.conversation_id = ? ORDER BY m.id',
         );
         $statement->execute([$conversationId]);
+        $documents = $this->documentsOf($conversationId);
         $messages = [];
         foreach ($statement->fetchAll() as $row) {
             $sources = $row['sources_json'] === null ? [] : json_decode((string) $row['sources_json'], true);
             $row['sources'] = is_array($sources) ? $sources : [];
+            $row['documents'] = array_column($documents[(int) $row['id']] ?? [], 'title');
             unset($row['sources_json']);
             $messages[] = $row;
         }
@@ -119,15 +121,38 @@ final class Chat extends Model
     }
 
     /**
-     * Últimos mensajes, en orden, para dar contexto a Claude: el texto escrito en el chat y, en el chat de un conjunto,
-     * el gráfico que acompañaba a cada pregunta.
+     * Documentos adjuntos a las preguntas de una conversación, por mensaje.
      *
-     * @return list<array{role: string, content: string, visualization_id: ?int}>
+     * @return array<int, list<array{id: int, title: string}>>
+     */
+    private function documentsOf(int $conversationId): array
+    {
+        $statement = $this->database->prepare(
+            'SELECT md.message_id, d.id, d.title FROM chat_message_documents md
+             INNER JOIN chat_messages m ON m.id = md.message_id
+             INNER JOIN documents d ON d.id = md.document_id
+             WHERE m.conversation_id = ? ORDER BY d.title, d.id',
+        );
+        $statement->execute([$conversationId]);
+        $documents = [];
+        foreach ($statement->fetchAll() as $row) {
+            $documents[(int) $row['message_id']][] = ['id' => (int) $row['id'], 'title' => $row['title']];
+        }
+
+        return $documents;
+    }
+
+    /**
+     * Últimos mensajes, en orden, para dar contexto a Claude: el texto escrito en el chat y, en el chat de un conjunto,
+     * el gráfico y los documentos que acompañaban a cada pregunta.
+     *
+     * @return list<array{role: string, content: string, visualization_id: ?int, document_ids: list<int>}>
      */
     public function history(int $conversationId): array
     {
+        $documents = $this->documentsOf($conversationId);
         $statement = $this->database->prepare(
-            'SELECT role, content, visualization_id FROM chat_messages WHERE conversation_id = ?
+            'SELECT id, role, content, visualization_id FROM chat_messages WHERE conversation_id = ?
              ORDER BY id DESC LIMIT ' . self::HISTORY_MESSAGES,
         );
         $statement->execute([$conversationId]);
@@ -141,6 +166,7 @@ final class Chat extends Model
             'role' => $row['role'],
             'content' => $row['content'],
             'visualization_id' => $row['visualization_id'] === null ? null : (int) $row['visualization_id'],
+            'document_ids' => array_column($documents[(int) $row['id']] ?? [], 'id'),
         ], $rows);
     }
 
@@ -203,7 +229,7 @@ final class Chat extends Model
      * y versión.
      *
      * @param array{text: string, sources: list<array{url: string, title: string}>, searches: int, code_runs?: int, input_tokens: int, output_tokens: int} $answer
-     * @param array{dataset_id: int, version_id: int, visualization_id: ?int, file: bool}|null $data Qué se envió a Claude.
+     * @param array{dataset_id: int, version_id: int, visualization_id: ?int, file: bool, documents: list<int>}|null $data Qué se envió a Claude.
      */
     public function save(int $userId, ?int $conversationId, string $question, array $answer, ?array $data = null): int
     {
@@ -223,6 +249,11 @@ final class Chat extends Model
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
             );
             $insert->execute([$conversationId, 'user', $data['visualization_id'] ?? null, $question, null, 0, 0, 0]);
+            $questionId = (int) $this->database->lastInsertId();
+            $attach = $this->database->prepare('INSERT INTO chat_message_documents (message_id, document_id) VALUES (?, ?)');
+            foreach ($data['documents'] ?? [] as $documentId) {
+                $attach->execute([$questionId, $documentId]);
+            }
             $insert->execute([
                 $conversationId,
                 'assistant',
@@ -241,6 +272,7 @@ final class Chat extends Model
                     'version_id' => $data['version_id'],
                     'visualization_id' => $data['visualization_id'],
                     'full_file_sent' => $data['file'],
+                    'documents' => count($data['documents'] ?? []),
                     'code_runs' => $answer['code_runs'] ?? 0,
                 ];
             }

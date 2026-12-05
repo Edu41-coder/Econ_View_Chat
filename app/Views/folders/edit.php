@@ -43,4 +43,6 @@ $token = '<input type="hidden" name="_token" value="' . Security::escape(Securit
         <button class="btn btn-danger" type="submit"><?= Security::escape(Lang::get('folders.delete')) ?></button>
     </form>
 </section>
-<a href="<?= $url ?>"><?= Security::escape(Lang::get('folders.back')) ?></a>
+<a class="back-link" href="<?= $url ?>" title="<?= Security::escape(Lang::get('folders.back')) ?>" aria-label="<?= Security::escape(Lang::get('folders.back')) ?>">
+    <span class="nav-icon icon-back" aria-hidden="true"></span>
+</a>

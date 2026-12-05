@@ -16,6 +16,10 @@ return [
     'max_upload_mb' => Env::int('MAX_UPLOAD_MB', 25),
     'max_import_rows' => Env::int('MAX_IMPORT_ROWS', 200000),
     'max_import_sheets' => Env::int('MAX_IMPORT_SHEETS', 20),
+    // Documentos (PDF, texto, Python, Jupyter) y ZIP.
+    'document_max_mb' => Env::int('DOCUMENT_MAX_MB', 20),
+    'zip_max_files' => Env::int('ZIP_MAX_FILES', 200),
+    'zip_max_mb' => Env::int('ZIP_MAX_MB', 200),
     // Chat con Claude. La clave solo vive en .env y nunca llega al navegador ni a la base de datos.
     'anthropic_api_key' => Env::get('ANTHROPIC_API_KEY', ''),
     'anthropic_model' => Env::get('ANTHROPIC_MODEL', 'claude-opus-5-5'),

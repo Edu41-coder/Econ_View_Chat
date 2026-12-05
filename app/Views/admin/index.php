@@ -1,6 +1,7 @@
 <?php
 
 use App\Core\Auth;
+use App\Core\Lang;
 use App\Core\Security;
 
 ?>
@@ -20,12 +21,12 @@ use App\Core\Security;
     <table data-table>
         <thead>
         <tr>
-            <th>Nombre</th>
-            <th>Correo</th>
-            <th>Roles</th>
-            <th>Estado</th>
-            <th>Último acceso</th>
-            <th>Acciones</th>
+            <th><?= Security::escape(Lang::get('table.name')) ?></th>
+            <th><?= Security::escape(Lang::get('table.email')) ?></th>
+            <th><?= Security::escape(Lang::get('table.roles')) ?></th>
+            <th><?= Security::escape(Lang::get('table.status')) ?></th>
+            <th><?= Security::escape(Lang::get('table.last_login')) ?></th>
+            <th data-sort="false"><?= Security::escape(Lang::get('table.actions')) ?></th>
         </tr>
         </thead>
         <tbody>

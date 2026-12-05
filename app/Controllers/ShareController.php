@@ -11,6 +11,7 @@ use App\Core\HttpException;
 use App\Core\Lang;
 use App\Core\Response;
 use App\Models\Dataset;
+use App\Models\Document;
 use App\Models\Project;
 use App\Models\ShareException;
 use App\Models\Sharing;
@@ -22,7 +23,9 @@ final class ShareController extends Controller
     {
         $this->render('sharing/index', [
             'title' => Lang::get('sharing.with_me'),
+            'breadcrumbs' => [['label' => Lang::get('sharing.with_me'), 'url' => null, 'icon' => 'file']],
             'datasets' => (new Sharing())->with($this->userId()),
+            'documents' => (new Document())->sharedWith($this->userId()),
             'userId' => $this->userId(),
         ]);
     }

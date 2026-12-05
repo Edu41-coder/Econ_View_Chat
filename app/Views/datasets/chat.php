@@ -1,11 +1,12 @@
 <?php
 /**
- * Chat con Claude sobre el conjunto. Espera $chat (ChatController::panel), $dataset, $charts, $e y $url.
+ * Chat con Claude sobre el conjunto. Espera $chat (ChatController::panel), $dataset, $charts, $documents, $e y $url.
  */
 
 use App\Core\Lang;
 use App\Core\Security;
 use App\Models\Chat;
+use App\Services\DocumentChatBlock;
 
 $current = $chat['conversation'] === null ? null : (int) $chat['conversation']['id'];
 $version = $chat['conversation']['version'] ?? null;
@@ -68,6 +69,17 @@ $remaining = $chat['remaining'];
                         <option value="<?= (int) $item['id'] ?>"><?= $e($item['title']) ?> · <?= $e(Lang::get('versions.name', ['number' => $item['version_number']])) ?></option>
                     <?php endforeach; ?>
                 </select>
+            <?php endif; ?>
+            <?php if ($documents !== []): ?>
+                <fieldset class="mt-2">
+                    <legend class="chat-documents-title"><?= $e(Lang::get('chat.data.documents', ['max' => DocumentChatBlock::MAX_DOCUMENTS])) ?></legend>
+                    <?php foreach ($documents as $item): ?>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="chatDocument<?= (int) $item['id'] ?>" name="documents[]" value="<?= (int) $item['id'] ?>">
+                            <label class="form-check-label text-break" for="chatDocument<?= (int) $item['id'] ?>"><?= $e($item['title']) ?> <span class="chat-muted">· <?= $e(Lang::get('documents.kind.' . $item['format_code'])) ?></span></label>
+                        </div>
+                    <?php endforeach; ?>
+                </fieldset>
             <?php endif; ?>
             <?php if ($current === null): ?>
                 <div class="form-check mt-2">

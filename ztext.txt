@@ -11,3 +11,6 @@ git push
 
 para visualizacion instalar en terminal
 sudo apt install --no-install-recommends python3-matplotlib python3-openpyxl python3-xlrd
+
+Para instalar Econ_View en otro servidor 
+hay que ejecutar composer install --no-dev; sin vendor/ la app no arranca. Composer no está instalado en este equipo: usé el que hay en Legal_View, en /opt/lampp/htdocs/Legal_View/.tools/composer.phar.

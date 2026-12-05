@@ -9,7 +9,8 @@ use App\Core\Model;
 /** Buscador de los conjuntos que el usuario puede ver. */
 final class Search extends Model
 {
-    public const PAGE_SIZE = 25;
+    /** Resultados como máximo; la tabla los pagina y ordena en el navegador. */
+    public const MAX_RESULTS = 1000;
     public const DEFAULT_COUNTRY = 'BO';
 
     protected string $table = 'datasets';
@@ -34,7 +35,7 @@ final class Search extends Model
      * @param array{q: string, format: string, country: string, year: ?int, source: string} $filters
      * @return array{total: int, rows: list<array>}
      */
-    public function find(int $userId, array $filters, int $page): array
+    public function find(int $userId, array $filters): array
     {
         $where = ['d.deleted_at IS NULL', Access::SQL . ' >= ?'];
         $values = [...Access::values($userId), Access::VIEW];
@@ -70,11 +71,10 @@ final class Search extends Model
         $statement = $this->database->prepare("SELECT COUNT(*) $from");
         $statement->execute($values);
         $total = (int) $statement->fetchColumn();
-        $offset = (min($page, max(1, (int) ceil($total / self::PAGE_SIZE))) - 1) * self::PAGE_SIZE;
         $statement = $this->database->prepare(
             "SELECT d.id, d.title, d.owner_id, u.name AS owner_name, v.format_code, c.name_es AS country,
                     d.year_from, d.year_to, s.code AS source_code, s.name AS source
-             $from ORDER BY d.title, d.id LIMIT " . self::PAGE_SIZE . " OFFSET $offset",
+             $from ORDER BY d.title, d.id LIMIT " . self::MAX_RESULTS,
         );
         $statement->execute($values);
         return ['total' => $total, 'rows' => $statement->fetchAll()];

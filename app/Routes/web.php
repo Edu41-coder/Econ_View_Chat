@@ -9,6 +9,7 @@ use App\Controllers\ChartController;
 use App\Controllers\ChatController;
 use App\Controllers\CleaningController;
 use App\Controllers\DatasetController;
+use App\Controllers\DocumentController;
 use App\Controllers\FolderController;
 use App\Controllers\HomeController;
 use App\Controllers\ProjectController;
@@ -187,6 +188,74 @@ return static function (Router $router): void {
     $router->post('/datasets/{id}/project', [ShareController::class, 'project'], [
         new Authenticate(),
         new RequirePermission('projects.manage'),
+    ]);
+    $router->get('/folders/zip', [FolderController::class, 'zip'], [
+        new Authenticate(),
+        new RequirePermission('folders.manage'),
+    ]);
+    $router->get('/folders/{id}/zip', [FolderController::class, 'zip'], [
+        new Authenticate(),
+        new RequirePermission('folders.manage'),
+    ]);
+    $router->get('/documents/{id}', [DocumentController::class, 'show'], [
+        new Authenticate(),
+        new RequirePermission('datasets.manage'),
+    ]);
+    $router->get('/documents/{id}/download', [DocumentController::class, 'download'], [
+        new Authenticate(),
+        new RequirePermission('datasets.manage'),
+    ]);
+    $router->get('/documents/{id}/view', [DocumentController::class, 'view'], [
+        new Authenticate(),
+        new RequirePermission('datasets.manage'),
+    ]);
+    $router->get('/documents/{id}/images/{cell}/{output}', [DocumentController::class, 'image'], [
+        new Authenticate(),
+        new RequirePermission('datasets.manage'),
+    ]);
+    $router->put('/documents/{id}', [DocumentController::class, 'rename'], [
+        new Authenticate(),
+        new RequirePermission('datasets.manage'),
+    ]);
+    $router->post('/documents/{id}/move', [DocumentController::class, 'move'], [
+        new Authenticate(),
+        new RequirePermission('datasets.manage'),
+    ]);
+    $router->post('/documents/{id}/dataset', [DocumentController::class, 'link'], [
+        new Authenticate(),
+        new RequirePermission('datasets.manage'),
+    ]);
+    $router->post('/documents/{id}/project', [DocumentController::class, 'project'], [
+        new Authenticate(),
+        new RequirePermission('projects.manage'),
+    ]);
+    $router->post('/documents/{id}/shares', [DocumentController::class, 'share'], [
+        new Authenticate(),
+        new RequirePermission('datasets.share'),
+    ]);
+    $router->delete('/documents/{id}/shares/{user}', [DocumentController::class, 'unshare'], [
+        new Authenticate(),
+        new RequirePermission('datasets.view_shared'),
+    ]);
+    $router->delete('/documents/{id}', [DocumentController::class, 'destroy'], [
+        new Authenticate(),
+        new RequirePermission('datasets.manage'),
+    ]);
+    $router->delete('/projects/{id}/documents/{document}', [ProjectController::class, 'withdrawDocument'], [
+        new Authenticate(),
+        new RequirePermission('projects.manage'),
+    ]);
+    $router->post('/trash/documents/{id}/restore', [TrashController::class, 'restoreDocument'], [
+        new Authenticate(),
+        new RequirePermission('datasets.manage'),
+    ]);
+    $router->get('/trash/documents/{id}/delete', [TrashController::class, 'confirmDocument'], [
+        new Authenticate(),
+        new RequirePermission('datasets.manage'),
+    ]);
+    $router->delete('/trash/documents/{id}', [TrashController::class, 'destroyDocument'], [
+        new Authenticate(),
+        new RequirePermission('datasets.manage'),
     ]);
     $router->get('/search', [SearchController::class, 'index'], [
         new Authenticate(),

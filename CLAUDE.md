@@ -109,16 +109,23 @@ Reglas comunes:
   enlace de origen); un resumen por columna calculado con Python (`context.py`);
   las primeras 200 filas, hasta 50 KB; la tabla completa en CSV, hasta
   `CHAT_DATA_MAX_MB`, para que Claude calcule con la herramienta de ejecución de
-  código; y el gráfico que el usuario adjunta a cada pregunta (se reenvían como
-  máximo los 5 más recientes). Nunca se envían el nombre ni el correo del
-  propietario.
+  código; el gráfico que el usuario adjunta a cada pregunta (se reenvían como
+  máximo los 5 más recientes); y los documentos ligados al conjunto que marque,
+  hasta 3 contando los reenviados (migración `011_chat_documents.sql`). Un PDF
+  va tal cual, hasta 5 MB; el resto, como texto, hasta 300 KB; de un cuaderno van
+  las celdas y las salidas de texto. Claude los lee, no los ejecuta. Nunca se
+  envían el nombre ni el correo del propietario.
 - El CSV se sube con la API de archivos, caduca en una hora y se borra al recibir
   la respuesta.
 - Los cálculos de Claude son orientativos: no crean versiones, limpiezas ni
   gráficos. Las celdas y los títulos se tratan como datos, no como instrucciones.
+- Cuando se envía la tabla completa, la búsqueda web usa `web_search_20250305`:
+  la versión más reciente ejecuta código en su propio entorno y dos entornos de
+  ejecución a la vez confunden al modelo. Sin tabla completa se usa
+  `web_search_20260209`.
 - La auditoría (`chat.dataset_question`) guarda el conjunto, la versión, el
-  gráfico, si se envió la tabla completa y cuántas veces se ejecutó código;
-  nunca el contenido.
+  gráfico, cuántos documentos se enviaron, si se envió la tabla completa y
+  cuántas veces se ejecutó código; nunca el contenido.
 - Al borrar el conjunto para siempre se borran también sus conversaciones.
 
 ### 2.4 Importación y búsqueda
@@ -138,6 +145,36 @@ Reglas comunes:
 - Cada importación produce un trabajo con estado y mensajes auditables.
 - El contenido se almacena en `storage/`, nunca bajo `public/`.
 
+#### Documentos y ZIP
+
+- Además de los datos, se suben documentos: PDF, texto (`.txt`), Markdown
+  (`.md`), Python (`.py`) y cuadernos de Jupyter (`.ipynb`), hasta
+  `DOCUMENT_MAX_MB` cada uno (migración `010_documents.sql`). Se comprueba que
+  el contenido corresponde a la extensión.
+- Los documentos nunca se ejecutan, ni en la aplicación ni con Claude. Se leen en
+  la página `/documents/{id}` en solo lectura: el texto se escapa, el Markdown
+  (`.md` y celdas de texto de los cuadernos) se muestra con formato sin HTML,
+  imágenes ni enlaces peligrosos y, de un
+  cuaderno, se muestran sus celdas, las salidas de texto y las imágenes PNG o
+  JPEG guardadas; las salidas HTML o JavaScript se descartan. Un PDF se abre en el
+  visor del navegador o se descarga.
+- Un documento es de su propietario y está en una de sus carpetas. Puede ligarse
+  a un conjunto propio: quien puede ver el conjunto también puede leer el
+  documento. También puede ponerse en un proyecto o compartirse por correo; en
+  ambos casos solo se lee y se descarga. Va a la papelera como los conjuntos y
+  cuenta para la misma cuota.
+- Un ZIP subido se descomprime: las tablas se importan como conjuntos y los
+  documentos como documentos, en subcarpetas como las del ZIP. Se ignoran los
+  archivos de otros tipos, cifrados, enlaces simbólicos, rutas absolutas o con
+  `..` y los ZIP dentro del ZIP. Límites: `ZIP_MAX_FILES` archivos y `ZIP_MAX_MB`
+  descomprimidos, contados también al extraer.
+- Una carpeta, o «Mis datos» entera, se descarga en ZIP con sus subcarpetas: la
+  versión en uso de cada conjunto (y, si se marca, todas sus versiones), los
+  documentos y un `LEEME.txt` con la procedencia de cada conjunto. Solo incluye
+  lo que es del usuario y no pasa de `ZIP_MAX_MB`.
+- También se descarga solo lo que se marca en la tabla de una carpeta: subcarpetas
+  (con todo su contenido), conjuntos y documentos de esa carpeta.
+
 ### 2.5 Limpieza de datos
 
 El sistema detectará:
@@ -156,8 +193,12 @@ Antes de ejecutar cambios, el usuario recibirá una propuesta que permita:
 - conservar o eliminar duplicados;
 - indicar un umbral de columnas para supresión.
 
-El resultado se guarda como CSV en UTF-8. En un Excel se limpia la primera hoja
-con datos. El propietario puede descargar cualquier versión o volver a usarla.
+El resultado se guarda como CSV en UTF-8. Un Excel con varias hojas con datos
+se usa como una sola tabla: las hojas se apilan, las columnas con el mismo título
+se juntan y una primera columna «Hoja» indica de dónde viene cada fila (perfil
+`combined`). Los Excel importados antes de este cambio siguen usando solo la
+primera hoja con datos hasta que se vuelvan a importar. El propietario puede
+descargar cualquier versión o volver a usarla.
 
 No se aplicará ninguna limpieza irreversible sin confirmación. Cada operación
 confirmada crea una versión nueva; la versión anterior continúa disponible.
@@ -243,6 +284,9 @@ deberá mostrar su razón técnica.
   rango de años y estado.
 - `dataset_shares`: acceso explícito a usuarios fuera del proyecto.
 - `dataset_versions`: archivos versionados, origen, perfil y checksums.
+- `documents`: documentos de un propietario, con su carpeta, su proyecto y el
+  conjunto propio al que están ligados (opcionales), formato y checksum.
+- `document_shares`: lectura de un documento por personas concretas.
 
 Un conjunto puede pertenecer a un proyecto o quedar fuera de él. La versión
 actual se referencia desde el conjunto; la primera versión representa el
